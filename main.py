@@ -25,6 +25,34 @@ MAX_SLIPPAGE_BPS = 10_000
 decided = set()
 
 
+def proven_score(curve):
+    """Rank proven curves by reserves with a trade-count bonus.
+
+    Reserves alone can be one whale; trades show breadth. The
+    score multiplies reserves by a small factor per trade past
+    the minimum, capped so breadth never outweighs depth by
+    more than half. Richest-and-busiest curves buy first when
+    slots or cash run short.
+    """
+    extra_trades = max(0, curve.trades - MIN_TRADES)
+    bonus = 1.0 + min(extra_trades, 50) / 100.0
+    return curve.real_quote_reserves * bonus
+
+
+def worth_buying(curve):
+    """A curve is proven only with both depth and breadth.
+
+    Depth is real quote reserves on the curve; breadth is the
+    trade count. Either alone is easy to fake or to luck into,
+    together they mark a coin other people already want.
+    """
+    if curve is None or curve.complete:
+        return False
+    if curve.trades < MIN_TRADES:
+        return False
+    return curve.real_quote_reserves >= MIN_REAL_RESERVES
+
+
 def on_batch(state, batch):
     caps = state.hello["caps"]
     tx = state.tx_fee_lamports()
@@ -37,10 +65,8 @@ def on_batch(state, batch):
         if mint in decided or mint in state.positions:
             continue
         curve = state.curves.get(mint)
-        if curve is None or curve.complete:
-            continue
-        if curve.trades >= MIN_TRADES and curve.real_quote_reserves >= MIN_REAL_RESERVES:
-            proven.append((curve.real_quote_reserves, mint))
+        if worth_buying(curve):
+            proven.append((proven_score(curve), mint))
     proven.sort(reverse=True)
     seen = set()
     for _reserves, mint in proven:
