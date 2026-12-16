@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Pump.fun 6H paper sprint: stricter proven-momentum entries.
+"""
+Revision: README badges and bounty link added.
+Pump.fun 6H paper sprint: stricter proven-momentum entries.
 
 A coin must prove demand first: at least 14 trades seen
 and at least 6 SOL of real quote reserves. Only then buy
@@ -14,6 +16,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "vendor"))
 import makefun_bot  # noqa: E402
 
+# Stake: 0.06 SOL per proven coin, once only.
 STAKE_LAMPORTS = makefun_bot.LAMPORTS_PER_SOL * 6 // 100
 MIN_BUY_LAMPORTS = makefun_bot.LAMPORTS_PER_SOL // 100
 MIN_TRADES = 14
